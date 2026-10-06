@@ -361,6 +361,55 @@ div().window_control_area(WindowControlArea::Drag) // ドラッグでOS標準の
 .h(rems(2.5))  // remでも可(Intoで変換できる型なら何でも)
 ```
 
+### 4.7 カスタムコンポーネントにクリックコールバックを持たせる
+
+`RenderOnce` を実装するカスタムコンポーネントに `on_click` コールバックをフィールドとして持たせるパターン。
+
+**`div().on_click()` の実際のシグネチャ**（`elements/div.rs:1117` より確認済み）:
+
+```rust
+fn on_click(mut self, listener: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self
+```
+
+**フィールドの型**:
+
+`impl Fn(...)` は構造体フィールドに直接は持てない（サイズ不定）。`Box<dyn Fn(...)>` で包む必要がある。
+
+```rust
+pub struct MyButton {
+    on_click: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>>,
+}
+```
+
+**ビルダーメソッドの形**:
+
+受け取る側は `impl Fn(...) + 'static`、格納時に `Box::new()` で包む。
+
+```rust
+pub fn on_click(mut self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
+    self.on_click = Some(Box::new(handler));
+    self
+}
+```
+
+**`render()` 内での適用**:
+
+`let mut base = div()...` として `mut` で宣言し、`if let` で条件付きにチェーンする。
+
+```rust
+fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+    let mut base = div().id(self.id)/* ...スタイル... */;
+
+    if let Some(area) = self.window_control_area {
+        base = base.window_control_area(area);
+    }
+    if let Some(handler) = self.on_click {
+        base = base.on_click(handler);
+    }
+    base
+}
+```
+
 ### 4.6 参考実装
 
 `gpui-component-0.5.1/src/title_bar.rs` に、上記すべてを組み合わせた実装例がある(最小化/最大化/閉じるボタン、ドラッグ領域、Linux分岐、ダブルクリックでの最大化など一式)。ゼロから設計に迷ったら一度通して読む価値がある。

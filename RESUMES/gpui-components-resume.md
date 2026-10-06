@@ -70,31 +70,181 @@ Theme::global_mut(cx).primary = rgb(0x2e7d32).into();
 ただし`Theme::change`(モード切り替え)を呼ぶと`light_theme`/`dark_theme`の設定で丸ごと上書きされるため、
 「起動時に一度だけ上書きする」か「`ThemeConfig`側をカスタマイズする」かは設計次第(要追加調査)。
 
-### 2.4 `ThemeColor` 一覧(カテゴリ別)
+### 2.4 `ThemeColor` 用途別配色表
 
-`Hsla`型(色相・彩度・輝度・不透明度)のフィールドが約90個ある。全量は`theme_color.rs`参照。
-用途別に分類すると:
+`Hsla`型のフィールドが約90個ある。全量定義は`theme_color.rs`参照。
+以下は用途ごとに整理した実用リファレンス。
 
-| カテゴリ | 主なフィールド |
+---
+
+#### ■ 基本サーフェス・テキスト
+
+| フィールド | 用途 |
 |---|---|
-| 基本 | `background`, `foreground`, `border`, `muted`, `muted_foreground`, `ring`, `selection`, `overlay`, `transparent` |
-| ステータス色(各々 通常/`_hover`/`_active`/`_foreground`の4点セットが多い) | `danger*`, `info*`, `success*`, `warning*` |
-| ベースカラー(単色 + `_light`版) | `red`, `green`, `blue`, `yellow`, `magenta`, `cyan`(各 `_light`あり) |
-| ボタン系 | `primary*`, `secondary*` |
-| 入力・フォーム | `input`, `caret`, `link`, `link_hover`, `link_active` |
-| リスト | `list`, `list_active`, `list_active_border`, `list_even`, `list_head`, `list_hover` |
-| テーブル | `table`, `table_active`, `table_active_border`, `table_even`, `table_head`, `table_head_foreground`, `table_hover`, `table_row_border` |
-| タブ | `tab`, `tab_active`, `tab_active_foreground`, `tab_bar`, `tab_bar_segmented`, `tab_foreground` |
-| サイドバー | `sidebar`, `sidebar_accent`, `sidebar_accent_foreground`, `sidebar_border`, `sidebar_foreground`, `sidebar_primary`, `sidebar_primary_foreground` |
-| **タイトルバー** | `title_bar`, `title_bar_border` ← 今回の自作タイトルバーにそのまま使える |
-| スクロールバー | `scrollbar`, `scrollbar_thumb`, `scrollbar_thumb_hover` |
-| その他部品 | `popover`, `popover_foreground`, `skeleton`, `switch`, `switch_thumb`, `slider_bar`, `slider_thumb`, `progress_bar`, `group_box`, `group_box_foreground`, `tiles`, `drag_border`, `drop_target`, `window_border` |
-| チャート用 | `chart_1`〜`chart_5`, `bullish`(陽線), `bearish`(陰線) |
+| `background` | アプリ全体の基本背景色 |
+| `foreground` | 基本テキスト色 |
+| `muted` | Skeleton・Switch等の控えめな背景 |
+| `muted_foreground` | 非活性テキスト・補助テキスト |
+| `overlay` | モーダル等の半透明オーバーレイ |
 
-**使い分けの指針**: 汎用的な「危険操作(閉じるボタン等)」は`danger*`、既存コンポーネントに寄せたいUIは
-用途に対応するフィールド(タイトルバーなら`title_bar*`)、SONATA独自の要素(VectorPlaneのグリッド線等)は
-このセットに無い色が要るはずなので、その時は独自に定数を持つか`ThemeColor`を拡張するかの判断が必要
-(要検討、ロードマップの発展課題)。
+---
+
+#### ■ ボーダー・フォーカス
+
+| フィールド | 用途 |
+|---|---|
+| `border` | 汎用ボーダー |
+| `ring` | フォーカスリング |
+| `input` | Input・Select等のフォームボーダー |
+| `drag_border` | ドラッグ操作中のボーダー |
+| `window_border` | ウィンドウボーダー（Linuxのみ有効） |
+
+---
+
+#### ■ タイトルバー ★SONATAで使用中
+
+| フィールド | 用途 |
+|---|---|
+| `title_bar` | タイトルバー背景色 |
+| `title_bar_border` | タイトルバー下部ボーダー |
+| `secondary_hover` | タイトルバーボタン（最小化・最大化・ハンバーガー・設定）のホバー色。ダーク時は明るく・ライト時は暗くなる |
+| `danger` | 閉じるボタンのホバー背景色 |
+| `danger_hover` | 閉じるボタンのホバー時により強調したい場合 |
+
+```rust
+// 実際の使い方（icon_button.rs）
+let hover_color = self.hover_color.unwrap_or(cx.theme().secondary_hover);
+
+// 閉じるボタンだけ danger を渡す（window_controls.rs の render 内）
+IconButton::new("close_button", IconName::WindowClose, Some(cx.theme().danger))
+```
+
+---
+
+#### ■ ボタン系
+
+各セットは `通常 / _hover / _active / _foreground` の4点構成。
+
+| セット | 用途 |
+|---|---|
+| `primary*` | 主要アクションボタン（決定・送信等） |
+| `secondary*` | 補助ボタン・ゴーストボタン系のホバー |
+| `accent` | MenuItem・ListItem等のホバー背景 |
+| `accent_foreground` | アクセントテキスト色 |
+
+---
+
+#### ■ ステータス色
+
+各セットは `通常 / _hover / _active / _foreground` の4点構成。
+
+| セット | 用途 |
+|---|---|
+| `danger*` | 削除・破壊的操作・閉じるボタン |
+| `info*` | 情報・通知 |
+| `success*` | 成功・完了 |
+| `warning*` | 警告・注意 |
+
+---
+
+#### ■ フォーム・入力
+
+| フィールド | 用途 |
+|---|---|
+| `caret` | テキストカーソル（点滅） |
+| `selection` | テキスト選択背景 |
+| `link` / `link_hover` / `link_active` | リンクテキスト |
+
+---
+
+#### ■ リスト
+
+| フィールド | 用途 |
+|---|---|
+| `list` | List・ListItem背景 |
+| `list_hover` | ListItemホバー |
+| `list_active` | 選択中のListItem |
+| `list_active_border` | 選択中ListItemのボーダー |
+| `list_even` | 偶数行のストライプ背景 |
+| `list_head` | リストヘッダー背景 |
+
+---
+
+#### ■ テーブル
+
+| フィールド | 用途 |
+|---|---|
+| `table` | テーブル背景 |
+| `table_hover` | 行ホバー |
+| `table_active` / `table_active_border` | 選択行 |
+| `table_even` | 偶数行ストライプ |
+| `table_head` / `table_head_foreground` | ヘッダー |
+| `table_row_border` | 行間ボーダー |
+
+---
+
+#### ■ タブ
+
+| フィールド | 用途 |
+|---|---|
+| `tab_bar` | タブバー背景 |
+| `tab_bar_segmented` | セグメント型タブバー背景 |
+| `tab` / `tab_foreground` | 非アクティブタブ |
+| `tab_active` / `tab_active_foreground` | アクティブタブ |
+
+---
+
+#### ■ サイドバー
+
+| フィールド | 用途 |
+|---|---|
+| `sidebar` | サイドバー背景 |
+| `sidebar_border` | サイドバーボーダー |
+| `sidebar_foreground` | サイドバーテキスト |
+| `sidebar_accent` / `sidebar_accent_foreground` | サイドバーアクセント |
+| `sidebar_primary` / `sidebar_primary_foreground` | サイドバー主要要素 |
+
+---
+
+#### ■ スクロールバー・スライダー・その他UI部品
+
+| フィールド | 用途 |
+|---|---|
+| `scrollbar` | スクロールバー背景 |
+| `scrollbar_thumb` / `scrollbar_thumb_hover` | スクロールバーつまみ |
+| `slider_bar` / `slider_thumb` | スライダー |
+| `progress_bar` | プログレスバー |
+| `switch` / `switch_thumb` | トグルスイッチ |
+| `skeleton` | ローディングプレースホルダー |
+| `popover` / `popover_foreground` | ポップオーバー |
+| `group_box` / `group_box_foreground` | グループボックス |
+| `accordion` / `accordion_hover` | アコーディオン |
+| `tiles` | タイル表示背景 |
+| `drop_target` | ドロップ受け入れ領域 |
+
+---
+
+#### ■ チャート・グラフ
+
+| フィールド | 用途 |
+|---|---|
+| `chart_1`〜`chart_5` | 系列色（折れ線・棒グラフ等） |
+| `bullish` | ローソク足の陽線（上昇） |
+| `bearish` | ローソク足の陰線（下降） |
+
+---
+
+#### ■ ベースカラー（調整用）
+
+各色に `_light` バリアントあり（より淡い版）。
+
+`red`, `green`, `blue`, `yellow`, `magenta`, `cyan`（各 `_light` あり）
+
+ステータス色やアクセントの代替・調整に使う。ブランドカラー設定時の参照起点にもなる。
+
+---
+
+**SONATA固有メモ**: VectorPlaneのグリッド線・ガイド線等、上記にない色が必要になった場合は独自定数を持つか `ThemeColor` をラップして拡張する（要検討、今後の課題）。
 
 ---
 
